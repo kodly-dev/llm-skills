@@ -1,11 +1,6 @@
 ---
 name: java-sixsprints-libs
-description: >-
-  Index and guidance for SixSprints Java libraries (mongo-core GenericCrudService,
-  auth-service, cloud storage, notifications, JSON transform). Use when building or
-  modifying Java APIs with SixSprints, GenericCrudService, entity hooks, auth hooks,
-  JWT/AuthUtil, CloudStorage, notifications, Retrofit/ApiFactory, CRUD use cases,
-  custom validators, schedulers, or schema-driven Java code generation.
+description: "Index and guidance for SixSprints Java libraries (mongo-core GenericCrudService, auth-service, cloud storage, notifications, JSON transform). Use when building or modifying Java APIs with SixSprints, GenericCrudService, entity hooks, auth hooks, JWT/AuthUtil, CloudStorage, notifications, Retrofit/ApiFactory, CRUD use cases, custom validators, schedulers, or schema-driven Java code generation."
 ---
 
 # Java SixSprints Libs
