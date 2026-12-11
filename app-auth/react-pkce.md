@@ -16,14 +16,28 @@ export const userManager = new UserManager({
   client_id: import.meta.env.VITE_AUTH_CLIENT_ID,
   redirect_uri: `${window.location.origin}${import.meta.env.BASE_URL}auth/callback`,
   response_type: "code",
-  scope: "openid profile email",
+  // The API scope makes the provider issue an access token for the API (see entra-id.md).
+  scope: `openid profile email ${import.meta.env.VITE_AUTH_SCOPE}`,
   userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
 });
 ```
 
-The authority and the client id are public settings. Put them in `.env.dev`, `.env.sandbox` and
-the production env file as `VITE_AUTH_AUTHORITY` and `VITE_AUTH_CLIENT_ID`. A browser app has no
-client secret; never put a secret in a `VITE_` variable, because Vite puts it into the bundle.
+`VITE_AUTH_AUTHORITY`, `VITE_AUTH_CLIENT_ID` and `VITE_AUTH_SCOPE` are public settings. A browser
+app has no client secret. Never put a secret in a `VITE_` variable, because Vite puts it into the
+bundle. The values depend on the provider; for Entra ID see [entra-id.md](entra-id.md). Other
+providers request the API token differently (see the provider notes in [patterns.md](patterns.md)).
+
+Where each environment gets the values:
+
+- **Local development:** `.env.dev`.
+- **Kodly sandbox preview:** `.env.sandbox`. A real provider sign-in rarely works on preview hosts;
+  see [sandbox-testing.md](sandbox-testing.md).
+- **Kodly deployments:** set the three values in the **frontend component's environment** in
+  Deployments. Kodly writes `.env.prod` from the project's and the environment's `VITE_` values when
+  it builds a release, and it replaces a `.env.prod` from the repository. After the first deploy,
+  check that sign-in redirects to the right authority.
+
+Register the redirect URI of each environment (`<host><BASE_URL>auth/callback`) with the provider.
 
 ## Pieces
 

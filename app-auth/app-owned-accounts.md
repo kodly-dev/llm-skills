@@ -27,5 +27,6 @@ builds and owns every protection below. Each one is a plan step with a test.
 
 ## The first Admin
 
-The plan says how the first Admin is created, for example a configured list of emails that get the
-Admin role when they verify their email. Never "the first account to sign up".
+The plan says how the first Admin is created, for example a configured invitation for one email.
+The invitation binds once, when that person verifies the email, to the internal user id. Role grants
+point at the user id, never at the email. Never "the first account to sign up".

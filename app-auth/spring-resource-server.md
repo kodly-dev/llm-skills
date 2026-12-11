@@ -25,7 +25,8 @@ app:
     roles-claim: roles                     # only when roles come from provider claims
 ```
 
-The issuer and the audience are settings, not secrets. Spring reads the provider metadata from the
+For Microsoft Entra ID, see [entra-id.md](entra-id.md) for the exact values. The issuer and the
+audience are settings, not secrets. Spring reads the provider metadata from the
 issuer and checks the signature, issuer, audience and expiry of each token.
 
 ## Security configuration
@@ -45,10 +46,16 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .cors(Customizer.withDefaults())
         .authorizeHttpRequests(authorize -> authorize
+            .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
             // The prod profile turns springdoc off; other profiles serve the document to the SDK.
             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-            .anyRequest().authenticated())
+            // Every application route is listed here with its rule. Add a line for each new route.
+            .requestMatchers(HttpMethod.POST, "/teams/*/members").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.DELETE, "/teams/*/members/*").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.GET, "/users/*/teams").authenticated()
+            // Deny by default: a route that nobody classified answers 403, also to a signed-in caller.
+            .anyRequest().denyAll())
         .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
     return http.build();
   }
@@ -86,15 +93,28 @@ public class AccessDeniedAdvice {
 
 A missing or invalid token never reaches the controller, so Spring Security answers 401 itself.
 
-**Roles from an app table.** Replace the converter with one that reads the user's roles from the
-database by the token subject (`jwt.getSubject()`), and returns them as `ROLE_` authorities.
+## Who the caller is
+
+The caller is the pair **issuer and subject** (`jwt.getIssuer()` and `jwt.getSubject()`). A subject is
+unique only within its issuer. Keep an app `users` table with a unique key on both, and an internal
+user id. Role grants and record owners point at that internal id.
+
+- Never key a role grant or an owner by email. A mailbox can change owners, and the grant would move
+  with the address. Email is for display and for invitations only.
+- An invitation by email creates a pending grant. When a person signs in and the provider says the
+  email is verified, bind the grant once to that person's issuer and subject. After that, the email
+  does not matter.
+
+**Roles from an app table.** Replace the converter with one that finds the internal user by issuer
+and subject, reads the user's roles, and returns them as `ROLE_` authorities.
 
 ## Checks in the code
 
-- Per action: `@PreAuthorize("hasRole('ADMIN')")` on the controller or service method.
-- Per record: read the caller with `@AuthenticationPrincipal Jwt jwt` (`jwt.getSubject()`), and
-  check in the service that the record belongs to the caller or the caller's team. Return 404 or
-  403 as the plan decides.
+- Per route: the request rules above. A new route without a rule gets 403.
+- Per action, as a second layer: `@PreAuthorize("hasRole('ADMIN')")` on the service method.
+- Per record: resolve the caller (`@AuthenticationPrincipal Jwt jwt`) to the internal user, and check
+  in the service that the record belongs to that user or the user's team. Return 404 or 403 as the
+  plan decides.
 - Return access errors as Problem Details (see above). Do not return stack traces.
 
 ## Tests
@@ -113,5 +133,9 @@ mvc.perform(post("/teams/1/members").contentType(APPLICATION_JSON).content(body)
     .andExpect(status().isCreated());                                           // right role
 ```
 
-Also test the record check with two subjects (`jwt().jwt(j -> j.subject("user-a"))`), and test
-that `/actuator/health` answers without a token.
+Also test:
+
+- a signed-in caller, even an Admin, gets 403 on a route that has no rule
+  (`mvc.perform(get("/reports/export").with(jwt())).andExpect(status().isForbidden())`);
+- the record check with two callers (`jwt().jwt(j -> j.issuer(ISSUER).subject("user-a"))`);
+- that `/actuator/health` answers without a token.

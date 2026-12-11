@@ -9,9 +9,23 @@ The provider owns the accounts. The app never sees a password.
 - **API:** an OAuth 2.0 resource server. It checks the signature, the issuer, the audience and the
   expiry of each token, against the provider's public keys. It keeps no session. See
   [spring-resource-server.md](spring-resource-server.md).
-- **Company staff:** Entra ID, Google Workspace, Okta or Keycloak.
-- **Outside users:** a hosted account service such as Auth0, Amazon Cognito, Firebase Auth or Clerk.
-  The app code is the same. Only the issuer and the client settings change.
+- **Worked example:** Microsoft Entra ID, in [entra-id.md](entra-id.md): both app registrations, the
+  API scope that the web must request, roles, and the matching Spring and web settings.
+
+### Providers that need different steps
+
+The browser must get an **access token for the API**, not only an ID token. Each provider does this
+in its own way. Record the provider's steps in the ADR, and check them in the provider's docs.
+
+| Provider | What is different |
+|---|---|
+| Microsoft Entra ID | The web requests the API scope `api://<api-client-id>/<scope>`. See [entra-id.md](entra-id.md) |
+| Auth0 | The web sends an `audience` parameter with the API identifier; the token audience is that identifier |
+| Okta | A custom authorization server issues tokens for your own API audience |
+| Keycloak | An audience mapper puts the API client in the token audience |
+| Amazon Cognito | An access token without a resource-server binding has `client_id` and no `aud`; the API then checks `client_id` and `token_use` = `access` with its own validator. A token bound to a resource server has that server's identifier as `aud` |
+| Firebase Authentication | No access token for your API. The web sends the Firebase ID token; the API checks issuer `https://securetoken.google.com/<project-id>` and audience `<project-id>` |
+| Google sign-in | Google access tokens are not JWTs for your API. Use a broker such as Firebase or Identity Platform, or one of the providers above |
 
 ## Where roles come from
 
@@ -19,9 +33,11 @@ Choose one, and write it in the ADR:
 
 - **Provider claims.** The provider puts groups or roles in the token (for example a `roles` or
   `groups` claim). Good when the company already manages groups in the provider.
-- **An app table.** The app maps the user id (the token `sub`, or an email that the provider
-  verified) to a role in its own database. Good when the app owners assign roles in the app.
-  The plan must say who assigns the first Admin, for example a configured list of emails.
+- **An app table.** The app keeps its own users, keyed by the token issuer and subject together
+  (a subject is unique only within its issuer), and maps the internal user id to roles. Good when the
+  app owners assign roles in the app. Never key a role by email: a mailbox can change owners. An
+  email invitation binds once, at the first sign-in with that verified email, to the issuer and
+  subject. The plan must say who assigns the first Admin, for example a configured invitation.
 
 Roles alone are not enough. Also check the owner or the team of each record (for example: "a Member
 sees only tasks of teams that they belong to").

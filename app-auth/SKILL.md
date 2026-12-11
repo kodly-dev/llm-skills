@@ -18,23 +18,26 @@ Read this file first. Then read the reference file for the step that you are at.
    decision for the API and the web: who the caller is, where the API gets the role, who assigns
    the role, and how the API checks it. Record it as an ADR. Ask with grill if the decision blocks
    the plan. Do not leave it open for Build.
-4. **The API decides.** Deny by default. Check the role in the API for each action. Check the
-   owner or the team of each record. Never trust a role, a user id or a flag that the browser sends.
-5. **No secret values in chat.** Never ask the user to type a password, a client secret or a signing
+4. **The API decides.** Deny by default: list every route with its rule, and refuse any route that
+   has none. Check the role in the API for each action. Check the owner or the team of each record.
+   Never trust a role, a user id or a flag that the browser sends.
+5. **Identify the caller by token issuer and subject.** Role grants and record owners point at an
+   internal user keyed by both. Never key a grant by email; a mailbox can change owners.
+6. **No secret values in chat.** Never ask the user to type a password, a client secret or a signing
    key. Ask which saved secret name to use. `list-project-secrets` (or the secret names in your
    context) gives the names. Public provider settings, such as an issuer URL or a client id, are not
    secret.
-6. **No session in `localStorage`.** Keep the browser session in memory, or in an httpOnly cookie
+7. **No session in `localStorage`.** Keep the browser session in memory, or in an httpOnly cookie
    that the server sets.
-7. **Never turn off authentication to make QA pass.** Plan how tests get a signed-in caller instead.
+8. **Never turn off authentication to make QA pass.** Plan how tests get a signed-in caller instead.
    Read [sandbox-testing.md](sandbox-testing.md).
 
 ## Choose the pattern
 
 | Who signs in | Pattern | Read |
 |---|---|---|
-| Company staff | An outside identity provider (Entra ID, Google Workspace, Okta, Keycloak) through OpenID Connect | [patterns.md](patterns.md), [spring-resource-server.md](spring-resource-server.md), [react-pkce.md](react-pkce.md) |
-| Outside users (customers) | A hosted account service (Auth0, Amazon Cognito, Firebase Auth, Clerk) through OpenID Connect | the same three files |
+| Company staff | An outside identity provider through OpenID Connect. Worked example: Microsoft Entra ID | [entra-id.md](entra-id.md), [patterns.md](patterns.md), [spring-resource-server.md](spring-resource-server.md), [react-pkce.md](react-pkce.md) |
+| Outside users (customers) | A hosted account service (for example Auth0 or Amazon Cognito) through OpenID Connect | the provider notes in [patterns.md](patterns.md), then the Spring and React files |
 | Outside users, and the project must own the accounts | Accounts in the app's own database | [app-owned-accounts.md](app-owned-accounts.md) |
 | Nobody | No sign-in. Say so in the plan | — |
 
