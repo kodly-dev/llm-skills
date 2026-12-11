@@ -19,7 +19,7 @@ in its own way. Record the provider's steps in the ADR, and check them in the pr
 
 | Provider | What is different |
 |---|---|
-| Microsoft Entra ID | The web requests the API scope `api://<api-client-id>/<scope>`. See [entra-id.md](entra-id.md) |
+| Microsoft Entra ID | The web requests the API scope `api://<api-client-id>/<scope>`, and the API requires that scope (`scp` claim) on every staff route. Role values are case-sensitive. See [entra-id.md](entra-id.md) |
 | Auth0 | The web sends an `audience` parameter with the API identifier; the token audience is that identifier |
 | Okta | A custom authorization server issues tokens for your own API audience |
 | Keycloak | An audience mapper puts the API client in the token audience |

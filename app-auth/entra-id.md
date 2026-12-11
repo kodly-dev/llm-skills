@@ -13,9 +13,12 @@ In the Entra admin center, **App registrations**, register one app for the API (
    `access_as_user` (who can consent: admins and users).
 2. **Manifest:** set `requestedAccessTokenVersion` to `2`. With `null` or `1`, Entra issues v1.0
    access tokens, whose issuer and audience differ from the values below, and Spring refuses them.
-3. **App roles:** add the roles that the plan names, for example `Admin` and `Member`, with allowed
-   member types Users/Groups. Admins assign people or groups to them in **Enterprise applications** >
-   the API app > **Users and groups**. The roles appear in the access token `roles` claim.
+3. **App roles:** add the roles that the plan names, with allowed member types Users/Groups. Type the
+   **Value** field in capitals, exactly as the Spring rules use it: for example display name "Admin"
+   with value `ADMIN`, and display name "Member" with value `MEMBER`. Spring compares the value with
+   case: a value `Admin` becomes `ROLE_Admin`, and `hasRole("ADMIN")` refuses it. Admins assign people
+   or groups to the roles in **Enterprise applications** > the API app > **Users and groups**. The
+   values appear in the access token `roles` claim.
 
 ## 2. Register the web app
 
@@ -43,8 +46,41 @@ app:
     roles-claim: roles
 ```
 
+**Require the delegated scope.** Entra can issue a token for this API without `access_as_user`, for
+example an app-only token that another app in the tenant requests. That token has the right issuer and
+audience, so `authenticated()` accepts it. Staff act through the web app, so every staff route
+requires the scope `access_as_user`, and also the role where the plan names one. A delegated token
+carries its scopes in the `scp` claim. Change two parts of the configuration in
+[spring-resource-server.md](spring-resource-server.md):
+
+```java
+// The route rules: the scope on every staff route. The public routes above them stay as they are.
+.requestMatchers(HttpMethod.POST, "/teams/*/members").hasAllAuthorities("SCOPE_access_as_user", "ROLE_ADMIN")
+.requestMatchers(HttpMethod.DELETE, "/teams/*/members/*").hasAllAuthorities("SCOPE_access_as_user", "ROLE_ADMIN")
+.requestMatchers(HttpMethod.GET, "/users/*/teams").hasAuthority("SCOPE_access_as_user")
+.anyRequest().denyAll())
+
+/** Roles from the roles claim as ROLE_ authorities, and delegated scopes from scp as SCOPE_ authorities. */
+@Bean
+JwtAuthenticationConverter jwtAuthenticationConverter(@Value("${app.auth.roles-claim:roles}") String claim) {
+  JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
+  roles.setAuthoritiesClaimName(claim);
+  roles.setAuthorityPrefix("ROLE_");
+  JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();
+  scopes.setAuthoritiesClaimName("scp"); // the prefix stays SCOPE_
+  JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+  converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+    List<GrantedAuthority> authorities = new ArrayList<>(roles.convert(jwt));
+    authorities.addAll(scopes.convert(jwt));
+    return authorities;
+  });
+  return converter;
+}
+```
+
 Use the rest of [spring-resource-server.md](spring-resource-server.md) as written. Key users by issuer
-and subject.
+and subject. Add a test that a token with the right audience and role, but without `access_as_user`,
+gets 403 on a staff route.
 
 ## 4. Web settings
 
@@ -62,4 +98,5 @@ for the API. Without the API scope, sign-in works but the token cannot call the 
 
 - Signing in redirects to the tenant and back to `/auth/callback`.
 - An API call with the token returns 200 for a user with the role, and 403 for a user without it.
+- A token without the `access_as_user` scope gets 403 on every staff route.
 - An API call without a token returns 401.

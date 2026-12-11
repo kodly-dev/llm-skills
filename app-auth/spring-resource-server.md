@@ -25,7 +25,10 @@ app:
     roles-claim: roles                     # only when roles come from provider claims
 ```
 
-For Microsoft Entra ID, see [entra-id.md](entra-id.md) for the exact values. The issuer and the
+For Microsoft Entra ID, see [entra-id.md](entra-id.md) for the exact values and for the delegated
+scope that every staff route requires. When a provider issues a delegated scope for the API, require
+that scope on the staff routes. The API then refuses a token that no user delegated through the web. The
+role values in the provider must match the rules exactly, with case. The issuer and the
 audience are settings, not secrets. Spring reads the provider metadata from the
 issuer and checks the signature, issuer, audience and expiry of each token.
 
