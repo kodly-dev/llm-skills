@@ -13,7 +13,7 @@ key or a public registration screen. Follow existing framework conventions.
   example `ADMIN_SETUP_CODE`. The user saves a long random value there, never in chat. The setup
   route works only while no admin exists, creates the admin atomically and limits attempts. It
   refuses every call when the secret is missing. Set a different value for each deployment, because
-  a deployment inherits project secrets. Remove the secret after setup.
+  a deployment inherits project secrets. After setup, remove the secret and any inherited value.
 - Never promote the first public signup. Never ship default passwords or put credentials in
   chat, fixtures committed to source, or logs.
 - Administrators can provision accounts and issue expiring, single-use activation or reset
@@ -59,7 +59,11 @@ key or a public registration screen. Follow existing framework conventions.
    origin, so the plan names the value for each environment:
    - **QA:** the web server URL from the test brief, for example `http://127.0.0.1:4311`.
    - **Preview:** the web preview address, saved as the only value.
-   - **Deployment:** the web hostname, set on the API component. It replaces the preview value.
+   - **Deployment:** the web app's exact origin, for example `https://portal.example.com`, set on
+     the API component. It replaces the preview value.
+
+   Each value is a full origin: the scheme, the host and any non-default port, with no path or
+   trailing slash. A bare hostname blocks sign-in.
 8. Use a simple username and password form with password-manager autocomplete. Fetch the
    current account on load, show permitted actions, handle expiry, clear cached user data
    on logout and keep the user's language settings. No provider redirects or browser token

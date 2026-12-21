@@ -9,7 +9,7 @@ values out of prompts, reports, URLs and screenshots. Report any missing prerequ
 - Use the app's supported setup, invitation or provisioning flow with disposable test users.
   Cover a member, another member and an administrator. A username-only app must work without
   an email service, OAuth provider, token issuer or signing key. For the first admin, use the
-  setup route with a TEST setup code. Set the trusted web origin to the web server URL under test.
+  invitation flow or, without email, the setup route with a TEST setup code. Set the trusted web origin to the web server URL under test.
 - Exercise the real Spring login, session cookie and CSRF handling in integration tests.
   Check correct and incorrect passwords, activation, reset, code replay, expiration, logout
   and invalidation. Check that a wrong password returns 401 and that the session ID changes at
@@ -17,8 +17,9 @@ values out of prompts, reports, URLs and screenshots. Report any missing prerequ
 - Without a session, check that the health probe returns 200, SDK generation works in sandbox and
   a protected route returns 401. Check that production serves no API docs.
 - Use the running preview in a browser. Sign in, reload, perform a permitted write, sign out
-  and verify the session no longer works. Reset a password, then verify that the new password
-  works and the old session does not. Verify the actual origins, cookie and CSRF behaviour
+  and verify the session no longer works. Test reset with a second session: sign in there and read the
+  current account, reset the password in another browser context, then verify that the second
+  session loses access and only the new password works. Verify the actual origins, cookie and CSRF behaviour
   on the preview hosts. Exercise both phone and desktop layouts when required.
 
 ## Provider sign-in
