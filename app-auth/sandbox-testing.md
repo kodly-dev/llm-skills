@@ -1,30 +1,44 @@
-# Testing sign-in and roles in the Kodly sandbox
+# Verify the selected sign-in method
 
-## Developer tests (always)
+Record the chosen setup in the approved plan or confirmed change. Make the relevant instructions
+available to QA. Use isolated test accounts with saved TEST secret references. Keep credential
+values out of prompts, reports, URLs and screenshots. Report any missing prerequisite precisely.
 
-- **API:** MockMvc with `spring-security-test` and the `jwt()` request post-processor (see
-  [spring-resource-server.md](spring-resource-server.md)). Cover: no token (401), a token without the
-  role (403), the right role (2xx), and a record of another user or team.
-- **Web:** Vitest with a mocked `userManager` (see [react-pkce.md](react-pkce.md)).
+## Local accounts
 
-These tests need no identity provider and no network.
+- Use the app's supported setup, invitation or provisioning flow with disposable test users.
+  Cover a member, another member and an administrator. A username-only app must work without
+  an email service, OAuth provider, token issuer or signing key. For the first admin, use the
+  invitation flow or, without email, the setup route with a TEST setup code. Set the trusted web origin to the web server URL under test.
+- Exercise the real Spring login, session cookie and CSRF handling in integration tests.
+  Check correct and incorrect passwords, activation, reset, code replay, expiration, logout
+  and invalidation. Check that a wrong password returns 401 and that the session ID changes at
+  login. A code for one user or purpose must fail for another. Test the form and current-account request with the app's normal client.
+- Without a session, check that the health probe returns 200, SDK generation works in sandbox and
+  a protected route returns 401. Check that production serves no API docs.
+- Use the running preview in a browser. Sign in, reload, perform a permitted write, sign out
+  and verify the session no longer works. Test reset with a second session: sign in there and read the
+  current account, reset the password in another browser context, then verify that the second
+  session loses access and only the new password works. Verify the actual origins, cookie and CSRF behaviour
+  on the preview hosts. Exercise both phone and desktop layouts when required.
 
-## QA against the running preview (Probe)
+## Provider sign-in
 
-The preview runs with the `sandbox` profile. A real provider sign-in does not work there: the
-preview host names change, and the provider must list each redirect URI.
+- Test the API's token validation and access rules. For OIDC, use MockMvc with `jwt()` for
+  authorisation tests, separate decoder tests for issuer and audience, and a mocked
+  `userManager` for the web flow. See [Spring](spring-resource-server.md) and [React](react-pkce.md).
+- For browser SSO use an approved test tenant and a registered callback matching the preview.
+  If hosts rotate, arrange a stable registered redirect or record the browser test as blocked.
+- If the plan permits a separate non-production issuer, keep it isolated to the test profile.
+  Prove production rejects its tokens. Token-only results cover the API. They cannot establish
+  successful browser SSO. Never request provider passwords in chat.
 
-Kodly has no standard test issuer yet. Until it has one, the plan must say how QA gets a signed-in
-caller for each role that the acceptance criteria name. Allowed options:
+## Access checks for every protected app
 
-1. **A test tenant or test users at the provider,** with their credentials stored as project secrets
-   with TEST names. QA gets tokens with them. Name the secrets in the plan; never the values.
-2. **A second trusted issuer for non-production profiles only:** the API also accepts tokens signed
-   by a test key that is a TEST project secret, and a small script in the codebase signs tokens for
-   named test users and roles. The production profile must not trust that issuer, and a test must
-   prove it. Record this in the ADR.
-
-If neither option is possible, ask with grill. Do not invent one.
+Verify that anonymous calls fail, a signed-in user cannot perform an admin action or access
+another person's private data, and authorised actions succeed. Check the API directly as well
+as the UI. Verify that forged role or owner fields cannot grant access. Preserve existing login
+behaviour on unrelated changes.
 
 ## Never
 
