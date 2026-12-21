@@ -45,8 +45,9 @@ Register the redirect URI of each environment (`<host><BASE_URL>auth/callback`) 
 2. **Callback route** `src/routes/auth/callback.tsx`: call `userManager.signinRedirectCallback()`,
    then navigate to the page that the user wanted.
 3. **SDK header:** after sign-in, set `Authorization: Bearer <access_token>` on the generated client
-   (`client.setConfig` from `src/sdk/client.gen`), next to the language header in
-   `src/lib/api-client.ts`. Clear it on sign-out.
+   (`client.setConfig` from `src/sdk/client.gen`). Locate the current language header setup.
+   It may be in `src/lib/api-client.ts` or an older `use-auth-hook.ts`. Preserve locale
+   and API base URL when replacing obsolete template code. Clear the bearer header on sign-out.
 4. **Route guard:** in `src/routes/app/route.tsx`, add `beforeLoad` that calls
    `userManager.getUser()` and starts sign-in when there is no user or the token has expired.
 5. **Sign-out:** `userManager.signoutRedirect()`, then clear the SDK header.

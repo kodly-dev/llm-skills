@@ -1,6 +1,11 @@
 # Patterns and the ADR
 
-## OpenID Connect with an outside provider (recommended)
+## Accounts managed by the app
+
+Follow [user ID and password](app-owned-accounts.md) for app-managed accounts, including staff.
+Record how accounts are created, recovered and disabled. Keep email and public registration optional.
+
+## OpenID Connect with an outside provider
 
 The provider owns the accounts. The app never sees a password.
 
@@ -33,11 +38,9 @@ Choose one, and write it in the ADR:
 
 - **Provider claims.** The provider puts groups or roles in the token (for example a `roles` or
   `groups` claim). Good when the company already manages groups in the provider.
-- **An app table.** The app keeps its own users, keyed by the token issuer and subject together
-  (a subject is unique only within its issuer), and maps the internal user id to roles. Good when the
-  app owners assign roles in the app. Never key a role by email: a mailbox can change owners. An
-  email invitation binds once, at the first sign-in with that verified email, to the issuer and
-  subject. The plan must say who assigns the first Admin, for example a configured invitation.
+- **An app table.** Store grants against immutable internal account IDs. For provider sign-in,
+  map issuer and subject to this ID. Verify identity before linking a new method. Never
+  automatically link accounts by matching email. Record who assigns the first Admin.
 
 Roles alone are not enough. Also check the owner or the team of each record (for example: "a Member
 sees only tasks of teams that they belong to").
@@ -48,16 +51,15 @@ Record these points in the plan decision. Keep it short.
 
 1. Context: who signs in, and what the story needs (sign-in, roles, data scope).
 2. The identity source that you found (see [identity-source.md](identity-source.md)).
-3. Options considered, and the chosen pattern and provider.
+3. The selected sign-in method, provisioning, recovery and any provider.
 4. The role source, who assigns roles, and the first Admin.
 5. How the API checks access: deny by default, the role per action, the owner or team per record.
-6. The settings by name: issuer, audience, client id, secret names. No values for secrets.
+6. Required settings by name. Include issuer, audience and client ID only where applicable.
 7. How QA gets a signed-in caller (see [sandbox-testing.md](sandbox-testing.md)).
 8. How to confirm the choice: the tests that must pass.
 
-## Not now
+## Other methods
 
-- **Backend-for-Frontend (server-side sign-in with an httpOnly cookie).** More secure for browsers,
-  but it needs server sessions and CSRF protection. Use it only when a customer requires it, and
-  then record it as its own ADR.
-- **SAML.** Only when the company provider offers nothing else.
+Keep a working integration that the team already uses. If the requested protocol needs
+a different flow, record that decision, verify its requirements and plan the appropriate
+browser and API tests. The provider examples above cover OIDC only.

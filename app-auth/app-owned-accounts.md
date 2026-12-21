@@ -1,32 +1,39 @@
-# Accounts that the app owns
+# User ID and password
 
-Use this only when the plan records why a hosted account service is not possible. The app then
-builds and owns every protection below. Each one is a plan step with a test.
+Choose this path when people should sign in with accounts managed by the app. A small team
+can use admin-created usernames and passwords without an email address, a provider, a signing
+key or a public registration screen. Follow existing framework conventions.
 
-## Required
+## Accounts and permissions
 
-1. **Password hashing:** Argon2id with at least 19 MiB of memory, 2 iterations and 1 degree of
-   parallelism (OWASP Password Storage Cheat Sheet). With Spring, add only
-   `spring-security-crypto` and Bouncy Castle, and use
-   `new Argon2PasswordEncoder(16, 32, 1, 19456, 2)`. Its preset
-   `defaultsForSpringSecurity_v5_8()` uses less memory than OWASP asks for.
-2. **No chosen role at sign-up.** The sign-up request accepts only the name, the email and the
-   password. The server sets the default role. Never bind a sign-up request to an entity or a
-   create DTO that has a role field.
-3. **Rate limits and lockout** on sign-in, sign-up, code requests and code checks, per account and
-   per client address.
-4. **Email check** before the account can do anything that matters.
-5. **Reset codes:** random from `SecureRandom`, single use, with an expiry (for example 15 minutes)
-   and an attempt limit. Store only a hash of the code. Give the same answer whether the email
-   exists or not.
-6. **MFA for admins** (TOTP), with recovery codes.
-7. **Session:** a short-lived signed token or a server session. In the browser, keep it in memory or
-   in an httpOnly, Secure, SameSite cookie set by the server. With a cookie, turn on CSRF
-   protection.
-8. **No passwords or codes in logs**, error messages or analytics.
+- Give each account an immutable internal ID. Enforce unique usernames with a defined
+  normalisation rule and a database constraint. Key roles and owned data by the internal ID.
+- Specify a secure first-admin setup such as a single-use, expiring invitation delivered
+  privately to the designated administrator. Never promote the first public signup. Never
+  ship default passwords or put credentials in chat, fixtures committed to source, or logs.
+- Administrators can provision accounts and issue expiring, single-use activation or reset
+  codes over a verified channel. Store only code hashes, limit attempts, invalidate on use
+  and revoke old sessions after reset or disablement. Require identity verification before
+  recovery. Document recovery for the first administrator too.
+- Add self-registration or email only when needed. Allowlist registration fields, assign
+  the least privileged role on the server and verify email before trusting it for recovery.
+  Keep admin MFA and recovery controls. Enforce role and record access in the API.
 
-## The first Admin
+## Spring and React
 
-The plan says how the first Admin is created, for example a configured invitation for one email.
-The invitation binds once, when that person verifies the email, to the internal user id. Role grants
-point at the user id, never at the email. Never "the first account to sign up".
+1. Use Spring Security's authentication manager, user details service and password encoder.
+   Hash passwords with a maintained adaptive encoder such as Argon2id. With Spring and Bouncy
+   Castle, `new Argon2PasswordEncoder(16, 32, 1, 19456, 2)` uses 19 MiB and two iterations.
+   Use the framework's session authentication and session fixation protection.
+2. Provide sign-in, current-account and sign-out operations. Return generic sign-in and
+   reset errors. Rate limit by account and client, with bounded lockout and recovery.
+   Expire inactive sessions and invalidate them on logout.
+3. Use an HttpOnly, Secure, appropriately scoped SameSite session cookie. Keep CSRF protection
+   for state changes including login and logout. Provide a CSRF token to the client and renew
+   it when the session changes. Use same-origin routing where possible. With distinct web
+   and API origins, use credentialed requests, exact trusted origins, matching cookie
+   settings and a tested preflight. Never allow every preview host.
+4. Use a simple username and password form with password-manager autocomplete. Fetch the
+   current account on load, show permitted actions, handle expiry, clear cached user data
+   on logout and keep the user's language settings. No provider redirects or browser token
+   storage are necessary. Follow [sandbox-testing.md](sandbox-testing.md).

@@ -5,56 +5,49 @@ description: "Plan and build sign-in, user accounts, roles and access checks in 
 
 # Authentication in generated apps
 
-Read this file first. Then read the reference file for the step that you are at.
+## Start with the app
 
-## The rules that always apply
+Read [identity-source.md](identity-source.md). Verify routes, configuration and the identity
+source in the API. Starter pages and SDK calls alone prove nothing. Preserve working sign-in
+and existing identities. Keep a public app public unless the requested change needs accounts.
 
-1. **Find the real identity source before you design anything.** Template code is not evidence.
-   The old React template shipped sign-in pages and calls to `/api/v1/auth/user/*`. Those calls
-   work only when an API in this project serves those routes. Read
-   [identity-source.md](identity-source.md).
-2. **Keep sign-in that works.** Change it only as far as the approved change needs.
-3. **Decide in the plan, not in Build.** When a story needs sign-in or a role, the plan records one
-   decision for the API and the web: who the caller is, where the API gets the role, who assigns
-   the role, and how the API checks it. Record it as an ADR. Ask with grill if the decision blocks
-   the plan. Do not leave it open for Build.
-4. **The API decides.** Deny by default: list every route with its rule, and refuse any route that
-   has none. Check the role in the API for each action. Check the owner or the team of each record.
-   Never trust a role, a user id or a flag that the browser sends.
-5. **Identify the caller by token issuer and subject.** Role grants and record owners point at an
-   internal user keyed by both. Never key a grant by email; a mailbox can change owners.
-6. **No secret values in chat.** Never ask the user to type a password, a client secret or a signing
-   key. Ask which saved secret name to use. `list-project-secrets` (or the secret names in your
-   context) gives the names. Public provider settings, such as an issuer URL or a client id, are not
-   secret.
-7. **No session in `localStorage`.** Keep the browser session in memory, or in an httpOnly cookie
-   that the server sets.
-8. **Never turn off authentication to make QA pass.** Plan how tests get a signed-in caller instead.
-   Read [sandbox-testing.md](sandbox-testing.md).
+Honour a clear choice, including simple user ID and password for staff. When an unresolved
+choice matters, ask once in the user's terms.
 
-## Choose the pattern
+> Should people use a user ID and password for this app, an existing company account, or another method?
 
-| Who signs in | Pattern | Read |
-|---|---|---|
-| Company staff | An outside identity provider through OpenID Connect. Worked example: Microsoft Entra ID | [entra-id.md](entra-id.md), [patterns.md](patterns.md), [spring-resource-server.md](spring-resource-server.md), [react-pkce.md](react-pkce.md) |
-| Outside users (customers) | A hosted account service (for example Auth0 or Amazon Cognito) through OpenID Connect | the provider notes in [patterns.md](patterns.md), then the Spring and React files |
-| Outside users, and the project must own the accounts | Accounts in the app's own database | [app-owned-accounts.md](app-owned-accounts.md) |
-| Nobody | No sign-in. Say so in the plan | — |
+| User's need | Implementation guide |
+| --- | --- |
+| The app manages its own accounts | [User ID and password](app-owned-accounts.md) covers the API, React and recovery. Admin-created accounts can work without email or public registration. |
+| Company or hosted sign-in | Follow the provider's protocol in [patterns.md](patterns.md). For OIDC use [Spring](spring-resource-server.md) and [React](react-pkce.md). [Entra ID](entra-id.md) is one example. |
+| Existing or additional methods | Preserve the existing flow. Bind each verified identity to an internal account. Require authenticated, verified linking before adding another method. |
+| Public access | Skip sign-in setup and identity-provider configuration. |
 
-For outside users, prefer a hosted account service. It handles passwords, MFA, email checks and
-lockout, which an app-owned account system must build and keep correct itself.
+## Decide once, implement consistently
 
-## Steps
+- **Blueprint** records the choice in the plan decision (ADR). Cover account creation and recovery,
+  who assigns the first admin and later roles, API access per action, and the signed-in tests
+  for each role. Include the relevant setup from [sandbox-testing.md](sandbox-testing.md) in
+  the plan so QA can use it. Resolve material ambiguity before approval.
+- **Forge** follows the approved decision for both codebases. If a necessary decision is missing,
+  ask before changing the authentication design.
+- **Touch-up** follows the confirmed change and existing account model. Small edits can proceed
+  without a separate plan. Ask if the change needs a new identity or permission decision.
+- For either implementation path, inspect the existing SDK and routes. Older projects may set
+  language and `x-auth-token` in `src/modules/auth/hooks/use-auth-hook.ts`. New projects may
+  use `src/lib/api-client.ts`. Preserve language and base URL configuration. Replace obsolete
+  starter guards, requests and stored tokens only where the approved change needs it. Regenerate
+  the SDK with the project's scripts after changing the API. Run the tests for the chosen method.
 
-**Blueprint (plan):**
-1. Read [identity-source.md](identity-source.md) and find the identity and role source.
-2. Choose the pattern above with the user. Record the ADR: pattern, provider, role source, who
-   assigns roles, how the API checks them, and how QA gets a signed-in caller.
-3. Put the auth work in the plan steps for both the API and the web codebase.
+## Rules for every method
 
-**Forge or Touchup (build):**
-1. Read the approved ADR. If none exists and the change needs sign-in or a role, ask with grill.
-2. API: follow [spring-resource-server.md](spring-resource-server.md) or
-   [app-owned-accounts.md](app-owned-accounts.md).
-3. Web: follow [react-pkce.md](react-pkce.md). Regenerate the SDK after the API changes.
-4. Add the tests in [sandbox-testing.md](sandbox-testing.md).
+1. The API verifies the caller and enforces roles, ownership and team boundaries. Deny unclassified
+   routes. Never take the acting user or role from untrusted request fields.
+2. Use a stable internal account ID for grants and ownership. For OIDC map issuer and subject
+   together to that account. A username, email address or matching display name cannot establish
+   a link to a different identity.
+3. Never ask for passwords, codes, signing keys or client secrets in chat. Use saved secret names
+   where needed. Never expose secrets in browser configuration, logs or evidence.
+4. Keep sessions out of localStorage. Prefer same-origin requests. For separate origins allow
+   only explicitly trusted web origins, including in preview. Never use a wildcard with credentials.
+5. Never weaken access checks for tests. Follow [sandbox-testing.md](sandbox-testing.md).
