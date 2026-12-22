@@ -65,8 +65,9 @@ key or a public registration screen. Follow existing framework conventions.
      personal preview URL in the generated source or require a secret for a connected preview.
    - **Deployment** For separate origins, the plan names the deployed web origin, for example
      `https://portal.example.com`. Set `APP_WEB_ORIGINS` on the deployed API component to the
-     trusted deployed web origins only. Verify preflight and sign-in. Leave it empty for
-     same-origin deployments.
+     trusted deployed web origins only. If a proxy changes the scheme or host, include the public
+     web origin even for relative requests. Omit the setting for direct same-origin access only.
+     Verify preflight, sign-in and a state-changing request through the deployed address.
 
    Use comma-separated HTTP(S) origins including any non-default port, without a path.
 8. Use a simple username and password form with password-manager autocomplete. Fetch the
