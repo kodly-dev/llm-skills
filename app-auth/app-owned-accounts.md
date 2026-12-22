@@ -53,17 +53,22 @@ key or a public registration screen. Follow existing framework conventions.
    it when the session changes. Keep the cookie host-only. Never set `Domain`, because other
    apps share the preview domain.
 7. Use same-origin routing where possible. With distinct web and API origins, use credentialed
-   requests, matching cookie settings and a tested preflight. Read the exact trusted web origins
-   from one named setting, for example `APP_WEB_ORIGINS`. Replace the skeleton's `*` CORS rule,
-   which refuses credentials. Never allow every preview host. Kodly does not give the API its web
-   origin, so the plan names the value for each environment:
-   - **QA:** the web server URL from the test brief, for example `http://127.0.0.1:4311`.
-   - **Preview:** the web preview address, saved as the only value.
-   - **Deployment:** the web app's exact origin, for example `https://portal.example.com`, set on
-     the API component. It replaces the preview value.
+   requests, matching cookie settings and a tested preflight. Keep one CORS policy. Reuse the
+   skeleton's exact origin configuration and enable Spring Security's MVC CORS integration if
+   adding a security chain. For older skeletons replace a wildcard with the same exact allowlist.
+   Never trust every preview host or reflect the request origin.
+   - **QA** Use the API process's `APP_WEB_ORIGINS` from the test brief. If starting servers
+     manually, pass the exact test web origin to the API process. Keep QA values out of saved
+     configuration.
+   - **Preview** Kodly supplies `APP_WEB_ORIGINS` from web codebases connected to the API in
+     this preview. Keep that default unless the user needs an explicit override. Never save a
+     personal preview URL in the generated source or require a secret for a connected preview.
+   - **Deployment** For separate origins, the plan names the deployed web origin, for example
+     `https://portal.example.com`. Set `APP_WEB_ORIGINS` on the deployed API component to the
+     trusted deployed web origins only. Verify preflight and sign-in. Leave it empty for
+     same-origin deployments.
 
-   Each value is a full origin: the scheme, the host and any non-default port, with no path or
-   trailing slash. A bare hostname blocks sign-in.
+   Use comma-separated HTTP(S) origins including any non-default port, without a path.
 8. Use a simple username and password form with password-manager autocomplete. Fetch the
    current account on load, show permitted actions, handle expiry, clear cached user data
    on logout and keep the user's language settings. No provider redirects or browser token
