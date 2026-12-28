@@ -4,7 +4,15 @@ For the Kodly Spring Boot skeleton 1.0.6 or later (Spring Boot 4).
 
 ## 1. Add the connection and the test guard
 
-First look for `RedisTestConfiguration.java`. If the codebase has it, Redis is installed. Go to step 2.
+Redis is installed only when the app has all three:
+
+- `RedisTestConfiguration.java` in `src/test/java/<package>/testsupport`. The template in
+  `.agents/skills/redis` does not count;
+- the starter `spring-boot-starter-data-redis` in `build.gradle`;
+- `spring.data.redis.url` in `application.yml`, with a value that reads `REDIS_URL`. A comment does
+  not count.
+
+If all three are there, go to step 2. If not, do this step, also when an earlier run stopped early.
 
 Run the script from this skill's folder on the disk. In a Kodly codebase that is
 `.agents/skills/redis`:
@@ -17,11 +25,24 @@ sh gradlew spotlessApply
 
 The script adds the starter, the `spring.data.redis` settings and five test files. It uses the
 package and the class prefix of the codebase. It refuses to replace a file that has other content.
-Exit code 3 means that it printed a step for you to do by hand.
+Exit code 3 means that it printed a step for you to do by hand. Do that step, then run the script
+again before `spotlessApply`. Exit code 0 confirms the step. If the script cannot read the form of
+your YAML, it prints the step again. Then check the settings yourself.
 
-**If the skill is not on the disk**, read each file under `templates/spring/` with your skill tool.
-Write it with the same content. Change only `com.template.base` to the package of the codebase and
-the `Base` class prefix to its prefix. Then add the starter and the settings yourself:
+**If the skill is not on the disk**, read these five files with your skill tool. They are in
+`templates/spring/src/test/java/com/template/base/testsupport/`:
+
+- `RedisConnectionTest.java`
+- `RedisDnsIsolationTest.java`
+- `RedisDynamicProviderTest.java`
+- `RedisTestConfiguration.java`
+- `RedisTestConfigurationTest.java`
+
+If you cannot read all five, stop and report it. Do not add only some of them. Without the guard,
+the tests write to the Redis of the app.
+
+Write each file with the same content. Change only `com.template.base` to the package of the codebase
+and the `Base` class prefix to its prefix. Then add the starter and the settings yourself:
 
 ```groovy
 implementation 'org.springframework.boot:spring-boot-starter-data-redis'
