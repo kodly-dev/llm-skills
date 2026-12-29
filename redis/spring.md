@@ -57,8 +57,8 @@ Follow [CacheConfig.java](examples/spring/src/main/java/com/template/base/shared
 and [OrderSummaryService.java](examples/spring/src/main/java/com/template/base/order/OrderSummaryService.java).
 Put the configuration in `shared/config` and use the names of your story.
 
-- Name each cache for its key prefix, and give it a type and a time to live. The default format is Java serialization,
-  which fails for a record that is not `Serializable`.
+- Name each cache for its key prefix, and give it a type and a time to live. The default format is
+  Java serialization, which fails for a record that is not `Serializable`.
 - Keep `immediateWrites()`. Without it, a user can save a change and still read the old value.
 - Use the `Jackson...` serializers (Jackson 3). The `Jackson2...` serializers are deprecated.
 - Put `@Cacheable` on the service method that reads, and `@CacheEvict` on each method that changes
@@ -69,6 +69,9 @@ Put the configuration in `shared/config` and use the names of your story.
   stays until its time to live ends. If the user cannot accept that, do not cache this read.
 - `LoggingCacheErrorHandler` also hides a failed `@CacheEvict`. The old value then stays until its
   time to live ends. Choose a time to live that the user can accept.
+
+When Redis hangs, each cache call waits for the timeout. A read that finds nothing makes two calls, so it
+can wait 4 seconds with the settings above. Choose a shorter timeout if the user cannot accept that.
 
 When Redis is only a cache, keep it out of the health check. Otherwise a Redis failure makes
 `/actuator/health` report `DOWN`, and the deployment can replace an app that still works:
@@ -82,7 +85,8 @@ management:
 
 ## 3. Test
 
-Extend the `*IntegrationTest` base class of the codebase. Cover:
+Extend the `*IntegrationTest` base class of the codebase. In each test that uses Redis, inject
+`RedisTestConfiguration`, as the examples do. The test then does not compile without the guard. Cover:
 
 - a second read returns the same value without a second database read;
 - a change to the record removes the cached value;
