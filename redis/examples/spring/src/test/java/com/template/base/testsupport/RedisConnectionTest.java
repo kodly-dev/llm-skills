@@ -16,9 +16,13 @@ class RedisConnectionTest
 
   @Autowired
   private StringRedisTemplate redis;
+  /** Without the guard, this test does not compile, so it cannot write to the Redis of the app. */
+  @Autowired
+  private RedisTestConfiguration guard;
 
   @Test
   void writesReadsAndRemovesOneKey() {
+    assertThat(guard).isNotNull();
     String key = "connection-test:" + UUID.randomUUID();
     try {
       redis.opsForValue()
