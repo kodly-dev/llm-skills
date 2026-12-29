@@ -75,8 +75,11 @@ for (const template of TEMPLATES) {
 const buildFile = join(root, 'build.gradle');
 if (!existsSync(buildFile)) refuse('build.gradle is missing.');
 const build = readFileSync(buildFile, 'utf8');
-if (!/^[ \t]*(implementation|api)\b.*['"]org\.springframework\.boot:spring-boot-starter-data-redis['":]/m.test(build)) {
-  const marker = build.match(new RegExp(`^([ \\t]*)${MARKER}`, 'm'));
+// Blank the block comments and keep every offset. Match strings and line comments first: 'src/**/*.java' is no comment.
+const code = build.replace(/'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\/.*|\/\*[\s\S]*?\*\//g,
+  text => text.startsWith('/*') ? text.replace(/[^\r\n]/g, ' ') : text);
+if (!/^[ \t]*(implementation|api)\b.*['"]org\.springframework\.boot:spring-boot-starter-data-redis['":]/m.test(code)) {
+  const marker = code.match(new RegExp(`^([ \\t]*)${MARKER}`, 'm'));
   if (marker) {
     const line = `${marker[1]}${STARTER}\n`;
     changes.push({ path: 'build.gradle', target: buildFile,
@@ -105,7 +108,8 @@ const yaml = configuration ? readFileSync(configuration, 'utf8') : '';
 // A later document can be for one profile only. Read the first document.
 const [first] = yaml.split(/(?<=\n)---/);
 const active = settings(first);
-const oneProfile = active.some(({ path }) => path.startsWith('spring.config.activate'));
+// The condition has many forms, for example config: {activate: {on-profile: prod}}. Any use of the word is enough to stop.
+const oneProfile = /^(?!\s*#).*activate/im.test(first);
 const bound = active.some(({ path, value }) =>
   path === 'spring.data.redis.url' && /^["']?\$\{REDIS_URL[:}]/.test(value));
 if (oneProfile || !bound) {
@@ -119,7 +123,8 @@ if (oneProfile || !bound) {
   const plain = indent && block.every(line =>
     line.startsWith(`${indent} `) || line.startsWith(indent) && /^[\w.-]+:(\s|$)/.test(line.slice(indent.length)));
   if (start < 0 || oneProfile || !plain || active.some(({ path }) => /^spring\.data(\.|$)/.test(path)))
-    left.push(`${configuration ? relative(root, configuration) : 'src/main/resources/application.yml'}: merge ${setting}`);
+    left.push(`${configuration ? relative(root, configuration) : 'src/main/resources/application.yml'}: merge ${setting}`
+      + (oneProfile ? ' in a document that is active for every profile' : ''));
   else changes.push({ path: relative(root, configuration), target: configuration, content: yaml.slice(0, start)
     + `${indent}data:\n${indent.repeat(2)}redis:\n${indent.repeat(3)}url: \${REDIS_URL:redis://localhost:6379/0}\n`
     + `${indent.repeat(3)}timeout: 2s\n` + rest });
