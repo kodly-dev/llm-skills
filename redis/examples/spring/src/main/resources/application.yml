@@ -1,0 +1,12 @@
+spring:
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379/0}
+      timeout: 2s
+      connect-timeout: 2s
+
+# Only when Redis is a cache and nothing more.
+management:
+  health:
+    redis:
+      enabled: false
